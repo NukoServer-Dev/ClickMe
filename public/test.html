@@ -1,0 +1,132 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>ClickMe テストページ</title>
+  <style>
+    body { margin: 0; font-family: system-ui, -apple-system, "Segoe UI", sans-serif; background: #f5f7fb; color: #1f2937; }
+    .wrap { max-width: 900px; margin: 0 auto; padding: 28px 20px 48px; }
+    a { color: #2563eb; }
+    .card { background: #fff; border: 1px solid #e5e7eb; border-radius: 14px; padding: 22px; box-shadow: 0 8px 24px rgba(15,23,42,.06); margin-top: 18px; }
+    h1 { margin: 0 0 6px; font-size: 28px; }
+    p.lead { color: #6b7280; margin: 0; }
+    .field { margin: 14px 0; }
+    label { display: block; font-size: 13px; font-weight: 600; margin-bottom: 6px; }
+    input { width: 100%; padding: 10px 12px; border: 1px solid #d1d5db; border-radius: 10px; font-size: 14px; }
+    .row { display: flex; gap: 10px; align-items: end; flex-wrap: wrap; }
+    .row .field { flex: 1; min-width: 260px; margin: 0; }
+    .btn { appearance: none; border: 0; background: #2563eb; color: #fff; padding: 10px 16px; border-radius: 10px; font-weight: 700; cursor: pointer; }
+    .btn:hover { background: #1d4ed8; }
+    .muted { color: #6b7280; font-size: 13px; }
+    .preview { margin-top: 16px; padding: 20px; background: #f8fafc; border: 1px dashed #cbd5e1; border-radius: 10px; min-height: 90px; }
+    .log { margin-top: 14px; font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 12px; background: #0f172a; color: #e2e8f0; padding: 14px; border-radius: 10px; white-space: pre-wrap; min-height: 54px; }
+    code { background: #f1f5f9; padding: 1px 5px; border-radius: 4px; }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <p><a href="/">← ClickMe トップへ戻る</a></p>
+    <h1>テストページ</h1>
+    <p class="lead">作成したボタンIDを入力して、埋め込み動作を確認できます。</p>
+
+    <div class="card">
+      <div class="row">
+        <div class="field">
+          <label for="buttonId">ボタンID</label>
+          <input id="buttonId" type="text" placeholder="例: a1b2c3d4e5f6">
+        </div>
+        <div>
+          <button class="btn" id="loadBtn">ボタンを読み込む</button>
+        </div>
+      </div>
+      <p class="muted" style="margin:10px 0 0;">トップページでボタンを作成するとIDが表示されます。URLに <code>?id=...</code> を付けて開くこともできます。</p>
+
+      <div class="preview" id="preview">
+        <span class="muted">ここにボタンが表示されます。</span>
+      </div>
+
+      <div class="muted" style="margin-top:14px;">状態ログ</div>
+      <div class="log" id="log">待機中</div>
+    </div>
+
+    <div class="card">
+      <h2 style="margin:0 0 8px;font-size:18px;">手動テスト手順</h2>
+      <ol class="muted" style="margin:0;padding-left:20px;line-height:1.8;">
+        <li>トップページでボタンを作成する（「1回だけ」「何回でも」両方試す）。</li>
+        <li>このページでIDを読み込み、クリックしてカウントが増えることを確認する。</li>
+        <li>「1回だけ」設定のボタンで、再クリック時にカウントが増えないことを確認する。</li>
+        <li>リダイレクトURLを設定したボタンで、クリック後に遷移することを確認する。</li>
+        <li>別ブラウザ/別ネットワーク（IPが異なる環境）からも動作を確認する。</li>
+      </ol>
+    </div>
+  </div>
+
+  <script>
+    const idInput = document.getElementById('buttonId');
+    const loadBtn = document.getElementById('loadBtn');
+    const preview = document.getElementById('preview');
+    const logEl = document.getElementById('log');
+
+    function log(msg) {
+      const time = new Date().toLocaleTimeString('ja-JP');
+      logEl.textContent = '[' + time + '] ' + msg + '\n' + logEl.textContent;
+    }
+
+    async function loadButton() {
+      const id = idInput.value.trim();
+      if (!id) { log('IDを入力してください'); return; }
+      preview.innerHTML = '<span class="muted">読み込み中...</span>';
+      try {
+        const res = await fetch('/api/buttons/' + encodeURIComponent(id));
+        const json = await res.json();
+        if (!res.ok || !json.ok) {
+          preview.innerHTML = '<span style="color:#dc2626">ボタンが見つかりませんでした。</span>';
+          log('エラー: ボタンが見つかりません (id=' + id + ')');
+          return;
+        }
+        const b = json.button;
+        preview.innerHTML = '';
+        const info = document.createElement('div');
+        info.className = 'muted';
+        info.style.marginBottom = '12px';
+        info.textContent = '名前: ' + b.name + ' / 設定: ' + (b.allowMultiple ? '何回でも' : '1回だけ') + (b.redirectUrl ? ' / リダイレクトあり' : '');
+        preview.appendChild(info);
+
+        const mount = document.createElement('div');
+        mount.className = 'clickme-btn';
+        mount.setAttribute('data-clickme-id', b.id);
+        preview.appendChild(mount);
+
+        const s = document.createElement('script');
+        s.async = true;
+        s.src = b.embed.embedSrc + '?t=' + Date.now();
+        preview.appendChild(s);
+
+        // Also show a plain link version
+        const p = document.createElement('p');
+        p.className = 'muted';
+        p.style.marginTop = '14px';
+        p.innerHTML = 'リンク版: <a href="' + escapeHtml(b.embed.clickUrl) + '" target="_blank" rel="noopener">' + escapeHtml(b.embed.clickUrl) + '</a>';
+        preview.appendChild(p);
+
+        log('読み込み成功: ' + b.name + ' (count=' + b.count + ', id=' + b.id + ')');
+      } catch (e) {
+        preview.innerHTML = '<span style="color:#dc2626">読み込みに失敗しました。</span>';
+        log('通信エラー: ' + (e && e.message ? e.message : e));
+      }
+    }
+
+    function escapeHtml(s) {
+      return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/'/g,'&#39;');
+    }
+
+    loadBtn.addEventListener('click', loadButton);
+    idInput.addEventListener('keydown', (e) => { if (e.key === 'Enter') loadButton(); });
+
+    const params = new URLSearchParams(location.search);
+    const preset = params.get('id');
+    if (preset) { idInput.value = preset; loadButton(); }
+  </script>
+</body>
+</html>

@@ -1,0 +1,503 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>ClickMe - 埋め込みクリックボタンを簡単作成</title>
+  <meta name="description" content="Webサイトに貼れるクリックカウントボタンを簡単に作成。IP制限やリダイレクト設定にも対応。">
+  <style>
+    :root {
+      --bg: #f5f7fb;
+      --surface: #ffffff;
+      --surface-2: #f8fafc;
+      --line: #e5e7eb;
+      --text: #1f2937;
+      --muted: #6b7280;
+      --primary: #2563eb;
+      --primary-dark: #1d4ed8;
+      --accent: #0ea5a4;
+      --danger: #dc2626;
+      --shadow: 0 8px 30px rgba(15, 23, 42, 0.08);
+      --radius: 14px;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: system-ui, -apple-system, "Segoe UI", Roboto, "Hiragino Sans", "Noto Sans JP", sans-serif;
+      color: var(--text);
+      background:
+        radial-gradient(1200px 500px at 10% -10%, #dbeafe 0%, transparent 60%),
+        radial-gradient(800px 400px at 100% 0%, #ccfbf1 0%, transparent 55%),
+        var(--bg);
+      line-height: 1.5;
+    }
+    .container { max-width: 1100px; margin: 0 auto; padding: 24px 20px 48px; }
+    header { padding: 18px 0 10px; display: flex; align-items: center; justify-content: space-between; gap: 16px; flex-wrap: wrap; }
+    .brand { display: flex; align-items: center; gap: 12px; }
+    .logo {
+      width: 42px; height: 42px; border-radius: 12px;
+      background: linear-gradient(135deg, var(--primary), #38bdf8);
+      color: #fff; display: grid; place-items: center; font-weight: 800; font-size: 20px;
+      box-shadow: 0 6px 16px rgba(37,99,235,.35);
+    }
+    h1 { margin: 0; font-size: 28px; letter-spacing: .2px; }
+    .tagline { margin: 2px 0 0; color: var(--muted); font-size: 14px; }
+    .header-links a { color: var(--primary); text-decoration: none; font-size: 14px; margin-left: 14px; }
+    .header-links a:hover { text-decoration: underline; }
+
+    .hero { margin: 18px 0 26px; }
+    .hero h2 { margin: 0 0 8px; font-size: 32px; line-height: 1.25; }
+    .hero p { margin: 0; color: var(--muted); max-width: 760px; }
+
+    .grid { display: grid; grid-template-columns: 1.05fr 0.95fr; gap: 22px; align-items: start; }
+    @media (max-width: 920px) { .grid { grid-template-columns: 1fr; } .hero h2 { font-size: 28px; } }
+
+    .card {
+      background: var(--surface);
+      border: 1px solid rgba(229,231,235,.8);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow);
+      padding: 22px;
+    }
+    .card h3 { margin: 0 0 4px; font-size: 20px; }
+    .card .sub { margin: 0 0 18px; color: var(--muted); font-size: 14px; }
+
+    .field { margin-bottom: 14px; }
+    label { display: block; font-size: 13px; font-weight: 600; margin-bottom: 6px; color: #374151; }
+    .hint { margin-top: 5px; color: var(--muted); font-size: 12px; }
+    input[type="text"], input[type="url"] {
+      width: 100%; padding: 11px 12px; border: 1px solid #d1d5db; border-radius: 10px;
+      font-size: 14px; color: var(--text); background: #fff; outline: none; transition: border-color .15s, box-shadow .15s;
+    }
+    input[type="text"]:focus, input[type="url"]:focus {
+      border-color: #93c5fd; box-shadow: 0 0 0 4px rgba(37,99,235,.10);
+    }
+    .row { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+    @media (max-width: 560px) { .row { grid-template-columns: 1fr; } }
+
+    .radio-group { display: flex; gap: 10px; flex-wrap: wrap; }
+    .radio-option {
+      flex: 1; min-width: 180px; display: flex; gap: 10px; align-items: flex-start;
+      padding: 12px; border: 1px solid #d1d5db; border-radius: 10px; cursor: pointer; background: #fff;
+    }
+    .radio-option:hover { background: #fafcff; border-color: #bfdbfe; }
+    .radio-option input { margin-top: 3px; accent-color: var(--primary); }
+    .radio-option .opt-title { font-size: 14px; font-weight: 600; display: block; }
+    .radio-option .opt-desc { font-size: 12px; color: var(--muted); display: block; margin-top: 2px; }
+
+    .actions { display: flex; gap: 10px; align-items: center; margin-top: 18px; flex-wrap: wrap; }
+    .btn {
+      appearance: none; border: 0; border-radius: 10px; padding: 11px 18px;
+      font-size: 14px; font-weight: 700; cursor: pointer; transition: all .15s ease;
+    }
+    .btn-primary { background: var(--primary); color: #fff; box-shadow: 0 4px 12px rgba(37,99,235,.28); }
+    .btn-primary:hover { background: var(--primary-dark); }
+    .btn-primary:disabled { opacity: .65; cursor: default; }
+    .btn-secondary { background: #eef2f7; color: #374151; }
+    .btn-secondary:hover { background: #e5eaf1; }
+    .status { font-size: 13px; color: var(--muted); min-height: 1.2em; }
+    .status.error { color: var(--danger); }
+    .status.success { color: #059669; }
+
+    .preview-area {
+      background: var(--surface-2); border: 1px dashed #cbd5e1; border-radius: 12px;
+      padding: 22px; min-height: 140px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px;
+    }
+    .preview-label { font-size: 12px; color: var(--muted); text-transform: uppercase; letter-spacing: .06em; }
+    .preview-note { font-size: 12px; color: var(--muted); text-align: center; }
+
+    .result { margin-top: 18px; display: none; }
+    .result.show { display: block; }
+    .result-box {
+      background: #f8fafc; border: 1px solid var(--line); border-radius: 12px; padding: 16px;
+    }
+    .result-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 10px; flex-wrap: wrap; }
+    .result-head h4 { margin: 0; font-size: 15px; }
+    .badge {
+      display: inline-block; padding: 4px 10px; border-radius: 999px; background: #ecfeff; color: #0f766e;
+      font-size: 12px; font-weight: 600; border: 1px solid #ccfbf1;
+    }
+    .code-block {
+      position: relative; margin-top: 10px;
+    }
+    .code-block textarea {
+      width: 100%; min-height: 92px; resize: vertical; border: 1px solid #d1d5db; border-radius: 10px;
+      padding: 12px; font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 12px;
+      line-height: 1.6; color: #334155; background: #fff;
+    }
+    .copy-row { display: flex; gap: 8px; align-items: center; margin-top: 8px; flex-wrap: wrap; }
+    .btn-copy {
+      padding: 8px 12px; font-size: 12px; font-weight: 700; border-radius: 8px; border: 1px solid #cbd5e1;
+      background: #fff; color: #334155; cursor: pointer;
+    }
+    .btn-copy:hover { background: #f8fafc; }
+    .meta { margin-top: 10px; font-size: 12px; color: var(--muted); word-break: break-all; }
+    .meta code { background: #f1f5f9; padding: 1px 5px; border-radius: 4px; }
+
+    .list-section { margin-top: 26px; }
+    .list-header { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 12px; flex-wrap: wrap; }
+    .list-header h3 { margin: 0; font-size: 20px; }
+    .btn-sm { padding: 8px 12px; font-size: 12px; }
+    .table-wrap { overflow-x: auto; border: 1px solid var(--line); border-radius: 12px; background: #fff; }
+    table { width: 100%; border-collapse: collapse; min-width: 680px; }
+    th, td { padding: 12px 14px; text-align: left; border-bottom: 1px solid #eef2f7; font-size: 13px; vertical-align: middle; }
+    th { color: #475569; font-weight: 700; background: #f8fafc; font-size: 12px; }
+    tr:last-child td { border-bottom: 0; }
+    .muted { color: var(--muted); }
+    .pill { display: inline-block; padding: 2px 8px; border-radius: 999px; font-size: 11px; font-weight: 600; }
+    .pill-blue { background: #eff6ff; color: #1d4ed8; }
+    .pill-gray { background: #f3f4f6; color: #4b5563; }
+    .link-btn { color: var(--primary); background: none; border: 0; padding: 0; cursor: pointer; font: inherit; text-decoration: underline; }
+    .empty { padding: 28px 20px; text-align: center; color: var(--muted); font-size: 14px; }
+    footer { margin-top: 34px; padding: 10px 0; color: var(--muted); font-size: 12px; text-align: center; }
+    footer a { color: var(--primary); text-decoration: none; }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <div class="brand">
+        <div class="logo">C</div>
+        <div>
+          <h1>ClickMe</h1>
+          <p class="tagline">Webサイトに貼れる、シンプルなクリックカウントボタン</p>
+        </div>
+      </div>
+      <nav class="header-links">
+        <a href="/test.html">テストページ</a>
+        <a href="https://github.com" target="_blank" rel="noopener" style="display:none">GitHub</a>
+      </nav>
+    </header>
+
+    <section class="hero">
+      <h2>ボタンを作って、HTMLを貼るだけ。</h2>
+      <p>埋め込み用のHTMLタグを自動生成します。クリック数のカウント、同一IPの重複制限、クリック後のリダイレクトに対応。小規模〜本番運用を意識したシンプルな構成です。</p>
+    </section>
+
+    <div class="grid">
+      <section class="card">
+        <h3>ボタンを作成</h3>
+        <p class="sub">設定を入力すると、埋め込み用タグを発行します。</p>
+
+        <form id="createForm" novalidate>
+          <div class="row">
+            <div class="field">
+              <label for="name">管理用の名前</label>
+              <input type="text" id="name" name="name" placeholder="例: トップページのいいね" maxlength="80" required>
+              <div class="hint">管理一覧に表示されます（サイト訪問者には表示されません）。</div>
+            </div>
+            <div class="field">
+              <label for="label">ボタンの表示テキスト</label>
+              <input type="text" id="label" name="label" placeholder="例: いいね！" maxlength="60" value="Click!" required>
+            </div>
+          </div>
+
+          <div class="field">
+            <label>クリック回数の制限（IP単位）</label>
+            <div class="radio-group">
+              <label class="radio-option">
+                <input type="radio" name="allowMultiple" value="false">
+                <span>
+                  <span class="opt-title">1回だけ</span>
+                  <span class="opt-desc">同じIPアドレスからは1回のみカウントします。</span>
+                </span>
+              </label>
+              <label class="radio-option">
+                <input type="radio" name="allowMultiple" value="true" checked>
+                <span>
+                  <span class="opt-title">何回でも</span>
+                  <span class="opt-desc">同じIPアドレスから複数回カウントできます。</span>
+                </span>
+              </label>
+            </div>
+          </div>
+
+          <div class="field">
+            <label for="redirectUrl">クリック後のリダイレクトURL（任意）</label>
+            <input type="url" id="redirectUrl" name="redirectUrl" placeholder="https://example.com/thanks">
+            <div class="hint">空欄の場合はリダイレクトしません。<code>http://</code> または <code>https://</code> のみ対応。</div>
+          </div>
+
+          <div class="actions">
+            <button type="submit" class="btn btn-primary" id="submitBtn">ボタンを作成する</button>
+            <button type="button" class="btn btn-secondary" id="resetBtn">リセット</button>
+            <span class="status" id="formStatus"></span>
+          </div>
+        </form>
+      </section>
+
+      <section class="card">
+        <h3>プレビュー</h3>
+        <p class="sub">実際の埋め込みボタンの見た目と動作を確認できます。</p>
+
+        <div class="preview-area">
+          <div class="preview-label">Live Preview</div>
+          <div id="previewMount"></div>
+          <div class="preview-note" id="previewNote">作成するとここにプレビューが表示されます。</div>
+        </div>
+
+        <div class="result" id="resultBox">
+          <div class="result-box">
+            <div class="result-head">
+              <h4>埋め込み用HTMLタグ</h4>
+              <span class="badge" id="createdBadge">作成済み</span>
+            </div>
+            <p style="margin:0 0 8px; color:var(--muted); font-size:13px;">以下のコードを、ボタンを表示したい場所に貼り付けてください。</p>
+            <div class="code-block">
+              <textarea id="embedCode" readonly spellcheck="false"></textarea>
+            </div>
+            <div class="copy-row">
+              <button type="button" class="btn-copy" id="copyBtn">コードをコピー</button>
+              <button type="button" class="btn-copy" id="copyLinkBtn">クリックURLをコピー</button>
+              <span class="status" id="copyStatus"></span>
+            </div>
+            <div class="meta" id="resultMeta"></div>
+          </div>
+        </div>
+      </section>
+    </div>
+
+    <section class="card list-section">
+      <div class="list-header">
+        <div>
+          <h3>作成済みボタン</h3>
+          <p class="sub" style="margin:4px 0 0;">このサーバー上で作成されたボタンの一覧です。</p>
+        </div>
+        <button type="button" class="btn btn-secondary btn-sm" id="refreshBtn">更新</button>
+      </div>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>名前</th>
+              <th>表示テキスト</th>
+              <th>クリック数</th>
+              <th>制限</th>
+              <th>リダイレクト</th>
+              <th>操作</th>
+            </tr>
+          </thead>
+          <tbody id="buttonsTbody">
+            <tr><td colspan="6" class="empty">読み込み中...</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <footer>
+      <p>ClickMe - 埋め込みクリックボタンジェネレーター / <a href="/test.html">テストページ</a></p>
+    </footer>
+  </div>
+
+  <script>
+    const form = document.getElementById('createForm');
+    const submitBtn = document.getElementById('submitBtn');
+    const resetBtn = document.getElementById('resetBtn');
+    const formStatus = document.getElementById('formStatus');
+    const resultBox = document.getElementById('resultBox');
+    const embedCode = document.getElementById('embedCode');
+    const resultMeta = document.getElementById('resultMeta');
+    const copyBtn = document.getElementById('copyBtn');
+    const copyLinkBtn = document.getElementById('copyLinkBtn');
+    const copyStatus = document.getElementById('copyStatus');
+    const previewMount = document.getElementById('previewMount');
+    const previewNote = document.getElementById('previewNote');
+    const buttonsTbody = document.getElementById('buttonsTbody');
+    const refreshBtn = document.getElementById('refreshBtn');
+
+    let lastCreated = null;
+
+    function setStatus(el, msg, type) {
+      el.textContent = msg || '';
+      el.className = 'status' + (type ? ' ' + type : '');
+    }
+
+    function escapeHtml(s) {
+      return String(s)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+    }
+
+    function getFormData() {
+      const name = document.getElementById('name').value.trim();
+      const label = document.getElementById('label').value.trim();
+      const redirectUrl = document.getElementById('redirectUrl').value.trim();
+      const allowMultiple = form.querySelector('input[name="allowMultiple"]:checked')?.value === 'true';
+      return { name, label, redirectUrl, allowMultiple };
+    }
+
+    function validate(data) {
+      if (!data.name) return '管理用の名前を入力してください。';
+      if (!data.label) return 'ボタンの表示テキストを入力してください。';
+      if (data.redirectUrl) {
+        try {
+          const u = new URL(data.redirectUrl);
+          if (u.protocol !== 'http:' && u.protocol !== 'https:') {
+            return 'リダイレクトURLは http:// または https:// で始めてください。';
+          }
+        } catch {
+          return 'リダイレクトURLの形式が正しくありません。';
+        }
+      }
+      return null;
+    }
+
+    async function copyText(text) {
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        await navigator.clipboard.writeText(text);
+        return;
+      }
+      const ta = document.createElement('textarea');
+      ta.value = text;
+      ta.style.position = 'fixed';
+      ta.style.left = '-9999px';
+      document.body.appendChild(ta);
+      ta.select();
+      document.execCommand('copy');
+      document.body.removeChild(ta);
+    }
+
+    function mountPreview(button) {
+      previewMount.innerHTML = '';
+      previewNote.textContent = 'このプレビューは実際にカウントされます。';
+      const placeholder = document.createElement('div');
+      placeholder.className = 'clickme-btn';
+      placeholder.setAttribute('data-clickme-id', button.id);
+      placeholder.setAttribute('data-clickme-src', location.origin);
+      previewMount.appendChild(placeholder);
+
+      // Load the embed script for this specific button
+      const s = document.createElement('script');
+      s.async = true;
+      s.src = button.embed.embedSrc + '?t=' + Date.now();
+      previewMount.appendChild(s);
+    }
+
+    function showResult(button) {
+      lastCreated = button;
+      embedCode.value = button.embed.script;
+      resultMeta.innerHTML =
+        '<div><strong>ボタンID:</strong> <code>' + escapeHtml(button.id) + '</code></div>' +
+        '<div><strong>クリックURL:</strong> <code>' + escapeHtml(button.embed.clickUrl) + '</code></div>' +
+        '<div><strong>設定:</strong> ' + (button.allowMultiple ? '同一IPで何回でもカウント' : '同一IPで1回だけカウント') +
+        (button.redirectUrl ? ' / リダイレクトあり' : ' / リダイレクトなし') + '</div>';
+      resultBox.classList.add('show');
+      mountPreview(button);
+    }
+
+    form.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      setStatus(formStatus, '');
+      setStatus(copyStatus, '');
+      const data = getFormData();
+      const err = validate(data);
+      if (err) { setStatus(formStatus, err, 'error'); return; }
+
+      submitBtn.disabled = true;
+      setStatus(formStatus, '作成中...');
+      try {
+        const res = await fetch('/api/buttons', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(data)
+        });
+        const json = await res.json().catch(() => null);
+        if (!res.ok || !json || !json.ok) {
+          throw new Error((json && json.error) || '作成に失敗しました。');
+        }
+        showResult(json.button);
+        setStatus(formStatus, 'ボタンを作成しました。', 'success');
+        await loadButtons();
+      } catch (e) {
+        setStatus(formStatus, e.message || 'エラーが発生しました。', 'error');
+      } finally {
+        submitBtn.disabled = false;
+      }
+    });
+
+    resetBtn.addEventListener('click', () => {
+      form.reset();
+      document.getElementById('label').value = 'Click!';
+      setStatus(formStatus, '');
+      setStatus(copyStatus, '');
+    });
+
+    copyBtn.addEventListener('click', async () => {
+      if (!embedCode.value) return;
+      try {
+        await copyText(embedCode.value);
+        setStatus(copyStatus, 'コピーしました。', 'success');
+      } catch {
+        setStatus(copyStatus, 'コピーに失敗しました。', 'error');
+      }
+    });
+
+    copyLinkBtn.addEventListener('click', async () => {
+      if (!lastCreated) return;
+      try {
+        await copyText(lastCreated.embed.clickUrl);
+        setStatus(copyStatus, 'クリックURLをコピーしました。', 'success');
+      } catch {
+        setStatus(copyStatus, 'コピーに失敗しました。', 'error');
+      }
+    });
+
+    async function loadButtons() {
+      try {
+        const res = await fetch('/api/buttons', { cache: 'no-store' });
+        const json = await res.json();
+        if (!json.ok) throw new Error('failed');
+        const items = json.items || [];
+        if (items.length === 0) {
+          buttonsTbody.innerHTML = '<tr><td colspan="6" class="empty">まだボタンがありません。左のフォームから作成できます。</td></tr>';
+          return;
+        }
+        buttonsTbody.innerHTML = items.map((b) => {
+          const redirect = b.redirectUrl
+            ? '<span class="muted" title="' + escapeHtml(b.redirectUrl) + '">' + escapeHtml(truncate(b.redirectUrl, 36)) + '</span>'
+            : '<span class="muted">なし</span>';
+          const limit = b.allowMultiple
+            ? '<span class="pill pill-blue">何回でも</span>'
+            : '<span class="pill pill-gray">1回のみ</span>';
+          return '<tr>' +
+            '<td>' + escapeHtml(b.name) + '<div class="muted" style="font-size:11px;margin-top:2px">ID: ' + escapeHtml(b.id) + '</div></td>' +
+            '<td>' + escapeHtml(b.label) + '</td>' +
+            '<td><strong>' + Number(b.count || 0).toLocaleString() + '</strong></td>' +
+            '<td>' + limit + '</td>' +
+            '<td>' + redirect + '</td>' +
+            '<td><button class="link-btn" data-action="show" data-id="' + escapeHtml(b.id) + '">埋め込みコード</button></td>' +
+          '</tr>';
+        }).join('');
+      } catch (e) {
+        buttonsTbody.innerHTML = '<tr><td colspan="6" class="empty">一覧の読み込みに失敗しました。</td></tr>';
+      }
+    }
+
+    function truncate(s, n) {
+      s = String(s);
+      return s.length > n ? s.slice(0, n - 1) + '…' : s;
+    }
+
+    buttonsTbody.addEventListener('click', async (e) => {
+      const btn = e.target.closest('[data-action="show"]');
+      if (!btn) return;
+      const id = btn.getAttribute('data-id');
+      try {
+        const res = await fetch('/api/buttons/' + encodeURIComponent(id));
+        const json = await res.json();
+        if (json.ok) {
+          showResult(json.button);
+          setStatus(formStatus, '既存ボタンの埋め込みコードを表示しました。', 'success');
+          window.scrollTo({ top: 0, behavior: 'smooth' });
+        }
+      } catch (_) {}
+    });
+
+    refreshBtn.addEventListener('click', loadButtons);
+    loadButtons();
+  </script>
+</body>
+</html>
